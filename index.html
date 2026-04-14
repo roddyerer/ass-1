@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Musicify - Full Structure</title>
+<style>
+:root {
+    --sidebar-width: 260px;
+    --player-height: 100px;
+    --bg-black: #0d0d0d;
+    --bg-surface: #111;
+    --bg-card: #1c1c1c;
+    --bg-card-hover: #272727;
+    --accent-color: #1db954;
+    --accent-glow: rgba(29,185,84,0.5);
+    --text-gray: #b3b3b3;
+    --transition-fast: 0.3s;
+    --transition-slow: 0.5s;
+}
+
+* { box-sizing: border-box; margin:0; padding:0; }
+body, html { font-family:'Segoe UI', sans-serif; color:white; height:100vh; overflow:hidden; background: var(--bg-black); }
+
+#login-overlay {
+    position:fixed; inset:0;
+    background: rgba(0,0,0,0.95);
+    display:flex; align-items:center; justify-content:center;
+    z-index: 2000; transition:0.5s;
+}
+.login-box {
+    background: var(--bg-surface); padding:50px; border-radius:15px; text-align:center; width:360px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+}
+.login-box input {
+    width:100%; padding:14px; margin:12px 0; border:none; border-radius:6px; background:#222; color:white;
+}
+.login-btn {
+    width:100%; padding:14px; border-radius:30px; border:none; background:var(--accent-color); color:black; font-weight:bold; cursor:pointer; margin-top:15px;
+}
+.login-btn:hover { transform:scale(1.05); transition:0.3s; }
+
+.app-container {
+    display:grid;
+    grid-template-columns: var(--sidebar-width) 1fr;
+    grid-template-rows: 1fr var(--player-height);
+    height:100vh; opacity:0; transition:1s;
+}
+
+.sidebar {
+    background: var(--bg-black);
+    padding:25px 15px; overflow-y:auto;
+}
+.sidebar .logo { font-size:28px; font-weight:800; margin-bottom:30px; color:var(--accent-color);}
+.nav-link { display:flex; align-items:center; gap:12px; padding:14px; color:var(--text-gray); text-decoration:none; font-weight:bold; transition:0.3s; border-radius:6px; cursor:pointer;}
+.nav-link:hover { color:white; background: #1a1a1a; }
+.nav-link.active { color:white; background: var(--accent-color);}
+.sidebar-section { margin-top:25px; font-weight:bold; font-size:13px; color:var(--text-gray); margin-bottom:12px; }
+
+.main-content {
+    position: relative; overflow-y:auto; background: var(--bg-surface); padding:24px 40px 40px 40px;
+}
+.main-content::before {
+    content:""; position:absolute; inset:0; z-index:0;
+    background: radial-gradient(circle at 25% 35%, #1db95422, transparent 50%), 
+                radial-gradient(circle at 75% 75%, #ff572222, transparent 40%);
+    filter: blur(120px); animation: glowMove 25s ease-in-out infinite alternate;
+}
+@keyframes glowMove { 0%{transform:scale(1) translate(0,0);} 50%{transform:scale(1.3) translate(6%,12%);} 100%{transform:scale(1.1) translate(-5%,5%);} }
+
+.top-bar { position:sticky; top:0; z-index:10; height:64px; display:flex; justify-content:flex-end; align-items:center; }
+#user-pop { display:none; align-items:center; gap:10px; background:rgba(0,0,0,0.8); padding:4px 8px; border-radius:20px; cursor:pointer; }
+.user-pop-active { display:flex !important; animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+@keyframes popIn { 0% { transform:scale(0.5) translateY(20px); opacity:0;} 100% { transform:scale(1) translateY(0); opacity:1;} }
+
+.detail-panel {
+    background:#222; border-radius:10px; padding:15px; overflow:hidden;
+    max-height:0; opacity:0; transform:translateY(20px); transition:max-height 0.5s ease, opacity 0.5s ease, transform 0.5s ease;
+}
+.detail-panel.open { max-height:3000px; opacity:1; transform:translateY(0); }
+.detail-panel h3 { margin-bottom:12px; }
+
+.album-card {
+    display:flex; gap:15px; margin-bottom:15px; align-items:center; position:relative; overflow:hidden;
+    background: var(--bg-card); border-radius:8px; padding:10px; transition: transform 0.3s, box-shadow 0.3s;
+}
+.album-card:hover { transform: translateY(-5px); box-shadow: 0 8px 30px var(--accent-glow); }
+.album-card img { width:100px; height:100px; border-radius:8px; object-fit:cover; transition: transform 0.3s;}
+.album-card:hover img { transform: scale(1.05); }
+.album-info h4 { margin:0 0 4px 0; font-size:15px; }
+.album-info p { font-size:12px; color:var(--text-gray); margin:0 0 4px 0; }
+.track-list { list-style:none; padding-left:0; font-size:12px; color:var(--text-gray); margin:0; }
+.album-card .track-item:hover { color: var(--accent-color); cursor:pointer; }
+
+.play-btn, .like-btn {
+    position:absolute; bottom:10px; display:flex; align-items:center; justify-content:center; border:none; cursor:pointer;
+}
+.play-btn { right:50px; background: var(--accent-color); width:36px; height:36px; border-radius:50%; display:none;}
+.like-btn { right:10px; font-size:16px; background:none; color:#fff;}
+.album-card:hover .play-btn, .album-card:hover .like-btn { display:flex;}
+.liked { color: var(--accent-color); }
+
+.player-bar {
+    grid-column:1 / -1; background:#000; border-top:1px solid #282828; display:grid; grid-template-columns:1fr 2fr 1fr; align-items:center; padding:0 20px;
+}
+.progress-container { display:flex; align-items:center; gap:10px; font-size:11px; color:var(--text-gray); }
+.bar-bg { flex:1; height:4px; background:#4f4f4f; border-radius:2px; position:relative; overflow:hidden; }
+.bar-fill { height:100%; background:white; width:0%; transition: width 0.2s linear; }
+.btn-play { width:36px; height:36px; border-radius:50%; border:none; background:white; cursor:pointer; transition: transform 0.3s; }
+.btn-play:hover { transform: scale(1.1); }
+.volume-slider { width:80px; }
+
+.btn-shuffle, .btn-repeat { width:36px; height:36px; background:#222; border-radius:50%; border:none; margin-right:6px; color:#fff; cursor:pointer; }
+.active-btn { background: var(--accent-color); }
+
+.hidden { display:none;}
+</style>
+</head>
+<body>
+
+<div id="login-overlay">
+    <div class="login-box">
+        <h2>Welcome to Musicify</h2>
+        <input type="text" id="usernameInput" placeholder="Your Name">
+        <button class="login-btn" onclick="handleLogin()">LOG IN</button>
+    </div>
+</div>
+
+<div class="app-container" id="app">
+    <aside class="sidebar">
+        <div class="logo">Musicify</div>
+        <div class="sidebar-section">Menu</div>
+        <div class="nav-link" data-section="home">Home</div>
+        <div class="nav-link" data-section="explore">Explore</div>
+        <div class="sidebar-section">Your Library</div>
+        <div class="nav-link" data-section="liked">Liked Albums</div>
+        <div class="nav-link" data-section="playlists">Playlists</div>
+        <div class="sidebar-section">Genres</div>
+        <div class="nav-link" data-section="pop">Pop</div>
+        <div class="nav-link" data-section="rock">Rock</div>
+        <div class="nav-link" data-section="jazz">Jazz</div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <div id="user-pop">
+                <span id="user-target"></span>
+                <div style="width:28px; height:28px; background:#333; border-radius:50%; display:flex; justify-content:center; align-items:center;">U</div>
+            </div>
+        </header>
+        <h1>Latest Content</h1>
+        <div id="panel-container"></div>
+    </main>
+
+    <footer class="player-bar">
+        <div>
+            Now Playing: <span id="now-playing">None</span>
+        </div>
+        <div class="progress-container">
+            <span id="current-time">0:00</span>
+            <div class="bar-bg"><div class="bar-fill" id="progress-line"></div></div>
+            <span id="total-time">3:45</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+            <button class="btn-shuffle" id="shuffleBtn">🔀</button>
+            <button class="btn-repeat" id="repeatBtn">🔁</button>
+            <button class="btn-play" id="masterPlay">▶</button>
+            <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="50">
+        </div>
+    </footer>
+</div>
+
+<script>
+function handleLogin() {
+    const name = document.getElementById('usernameInput').value || "Music Lover";
+    document.getElementById('login-overlay').style.display = 'none';
+    document.getElementById('app').style.opacity = '1';
+    document.getElementById('user-target').innerText = name;
+    document.getElementById('user-pop').classList.add('user-pop-active');
+}
+
+const data = {
+  home:{title:"Home Albums",albums:[
+    {name:"Chill Vibes",artist:"Lo-Fi Beats",year:2022,tracks:["Calm Morning","Late Night","Dreamscape"],img:"https://picsum.photos/200/200?random=1"},
+    {name:"Rock Classics",artist:"The Legends",year:1995,tracks:["Rock Anthem","Guitar Hero","Drum Roll"],img:"https://picsum.photos/200/200?random=2"},
+    {name:"Electronic Pulse",artist:"DJ Synth",year:2023,tracks:["Night Drive","Pulse Beat","Glow"],img:"https://picsum.photos/200/200?random=3"}
+  ]},
+  explore:{title:"Explore Albums",albums:[
+    {name:"Jazz Essentials",artist:"Smooth Players",year:2018,tracks:["Jazz Lounge","Evening Breeze","Sax Solo"],img:"https://picsum.photos/200/200?random=4"},
+    {name:"Pop Hits",artist:"Top Artists",year:2023,tracks:["Pop Star","Dance Floor","Hit Single"],img:"https://picsum.photos/200/200?random=5"},
+    {name:"Indie Mix",artist:"Indie Voices",year:2022,tracks:["Morning Walk","City Lights","Quiet Nights"],img:"https://picsum.photos/200/200?random=6"}
+  ]},
+  liked:{title:"Liked Albums",albums:[]},
+  playlists:{title:"Your Playlists",albums:[
+    {name:"Morning Motivation",artist:"Various Artists",year:2025,tracks:["Sunrise Beat","Energy Boost","Wake Up!"],img:"https://picsum.photos/200/200?random=7"},
+    {name:"Evening Chill",artist:"Lo-Fi Collective",year:2024,tracks:["Relax Mode","Late Night Jazz","Moonlight"],img:"https://picsum.photos/200/200?random=8"},
+    {name:"Workout Hits",artist:"Gym Masters",year:2023,tracks:["Pump Up","Cardio Rush","Final Sprint"],img:"https://picsum.photos/200/200?random=9"}
+  ]},
+  pop:{title:"Pop Albums",albums:[
+    {name:"Top Pop 2025",artist:"Pop Masters",year:2025,tracks:["Hit One","Hit Two","Hit Three"],img:"https://picsum.photos/200/200?random=10"}
+  ]},
+  rock:{title:"Rock Albums",albums:[
+    {name:"Classic Rock",artist:"The Legends",year:1995,tracks:["Rock Anthem","Guitar Hero","Drum Roll"],img:"https://picsum.photos/200/200?random=11"}
+  ]},
+  jazz:{title:"Jazz Albums",albums:[
+    {name:"Smooth Jazz",artist:"Cool Players",year:2020,tracks:["Sax Afternoon","Smooth Night","Jazz Walk"],img:"https://picsum.photos/200/200?random=12"}
+  ]}
+};
+
+let currentTrackIndex = 0, currentAlbum=null, isPlaying=false, shuffleMode=false, repeatMode=false;
+const panelContainer=document.getElementById('panel-container');
+
+document.querySelectorAll('.nav-link').forEach(link=>{
+    link.addEventListener('click',()=>{
+        document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+        link.classList.add('active');
+        const section=link.dataset.section;
+        if(!data[section]) return;
+        panelContainer.innerHTML='';
+        const panel=document.createElement('div');
+        panel.className='detail-panel';
+        let innerHTML=`<h3>${data[section].title}</h3>`;
+        data[section].albums.forEach((album, idx)=>{
+            innerHTML+=`
+            <div class="album-card">
+                <img src="${album.img}" alt="${album.name}">
+                <div class="album-info">
+                    <h4>${album.name}</h4>
+                    <p>${album.artist} • ${album.year} • ${album.tracks.length} tracks</p>
+                    <ul class="track-list">
+                        ${album.tracks.map((t,i)=>`<li class="track-item" onclick="playTrack(${idx},${i},'${section}')">${t}</li>`).join('')}
+                    </ul>
+                </div>
+                <button class="play-btn" onclick="playAlbum(${idx},'${section}')">▶</button>
+                <button class="like-btn" onclick="toggleLike(this,${idx},'${section}')">❤</button>
+            </div>
+            `;
+        });
+        panel.innerHTML=innerHTML;
+        panelContainer.appendChild(panel);
+        setTimeout(()=>panel.classList.add('open'),10);
+    });
+});
+
+function playAlbum(idx,section){
+    currentAlbum=data[section].albums[idx];
+    currentTrackIndex=0;
+    playTrack(idx,0,section);
+}
+
+function playTrack(albumIdx,trackIdx,section='home'){
+    currentAlbum=data[section].albums[albumIdx];
+    currentTrackIndex=trackIdx;
+    document.getElementById('now-playing').innerText=currentAlbum.tracks[trackIdx];
+    const progressBar=document.getElementById('progress-line');
+    progressBar.style.width='0%';
+    let progress=0;
+    if(window.progressInterval) clearInterval(window.progressInterval);
+    window.progressInterval=setInterval(()=>{
+        if(progress>=100){clearInterval(window.progressInterval);nextTrack();} 
+        else{progress+=1;progressBar.style.width=progress+'%';}
+    },150);
+}
+
+function nextTrack(){
+    if(shuffleMode){ currentTrackIndex=Math.floor(Math.random()*currentAlbum.tracks.length); }
+    else if(currentTrackIndex<currentAlbum.tracks.length-1){ currentTrackIndex+=1; }
+    else if(repeatMode){ currentTrackIndex=0; }
+    else return;
+    const section='home';
+    playTrack(data[section].albums.indexOf(currentAlbum),currentTrackIndex,section);
+}
+
+document.getElementById('masterPlay').addEventListener('click',()=>{
+    isPlaying=!isPlaying;
+    document.getElementById('masterPlay').textContent=isPlaying?'⏸':'▶';
+});
+
+function toggleLike(btn,albumIdx,section){
+    btn.classList.toggle('liked');
+    btn.textContent=btn.classList.contains('liked')?'💚':'❤';
+    const album=data[section].albums[albumIdx];
+    if(btn.classList.contains('liked')) data.liked.albums.push(album);
+    else data.liked.albums=data.liked.albums.filter(a=>a!==album);
+}
+
+document.getElementById('shuffleBtn').addEventListener('click',()=>{
+    shuffleMode=!shuffleMode;
+    document.getElementById('shuffleBtn').classList.toggle('active-btn',shuffleMode);
+});
+document.getElementById('repeatBtn').addEventListener('click',()=>{
+    repeatMode=!repeatMode;
+    document.getElementById('repeatBtn').classList.toggle('active-btn',repeatMode);
+});
+</script>
+
+</body>
+</html>
